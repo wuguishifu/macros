@@ -32,18 +32,13 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: check branch
-        if: github.ref != 'refs/heads/main'
-        run: |
-          echo "Releases must be made from main, not ${{ github.ref_name }}"
-          exit 1
-
       - name: checkout
         uses: actions/checkout@v4
 
-      - name: bump version
+      # A manual run is a stable release, so it has to run on main.
+      - name: plan release
         id: version
-        uses: wuguishifu/version-bump-workflow@v1
+        uses: wuguishifu/version-bump-workflow/plan-release@v1
         with:
           bump-type: ${{ inputs.version-bump-type }}
 
@@ -140,13 +135,9 @@ jobs:
           path: release
 
       - name: create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.version.outputs.tag }}
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          gh release create "$TAG" release/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "Macros $VERSION" \
-            --generate-notes
+        uses: wuguishifu/version-bump-workflow/create-release@v1
+        with:
+          tag: ${{ needs.version.outputs.tag }}
+          stable: true
+          title: Macros ${{ needs.version.outputs.version }}
+          files: release/*
